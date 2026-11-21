@@ -955,6 +955,11 @@ void Terrain3DMaterial::set_projection_enabled(const bool p_enabled) {
 // parameters) replaces the stock texture lookups. It is too large for a compiled string literal and changes with the biome lab,
 // so it ships as a file in the addon and is read when the mode is enabled. A missing file leaves the stock shader.
 void Terrain3DMaterial::_load_biome_ground() {
+	// Drop a previously loaded snippet first: a failed load must leave the stock shader, not the last good snippet.
+	_shader_code.erase("BIOME_GROUND_UNIFORMS");
+	_shader_code.erase("BIOME_GROUND_SKIP_BEGIN");
+	_shader_code.erase("BIOME_GROUND_SKIP_END");
+	_shader_code.erase("BIOME_GROUND_FRAGMENT");
 	if (_biome_ground_shader_path.is_empty() || !FileAccess::file_exists(_biome_ground_shader_path)) {
 		LOG(ERROR, "Biome ground shader not found: ", _biome_ground_shader_path);
 		return;
