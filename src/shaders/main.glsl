@@ -419,6 +419,7 @@ float get_height(const vec2 index_id, const vec2 offset) {
 )"
 
 		R"(
+//INSERT: BIOME_GROUND_UNIFORMS
 void fragment() {
 	// Recover UVs
 	vec2 uv = UV;
@@ -619,6 +620,7 @@ void fragment() {
 	// Struct to accumulate all texture data.
 	material mat = material(vec4(0.0), vec4(0.0), 0., 0., 0., 0.);
 
+//INSERT: BIOME_GROUND_SKIP_BEGIN
 	// 2 - 4 lookups, 2 - 6 if dual scale texture
 	accumulate_material(base_ddx, base_ddy, TNB, weights[3], index[3], control[3], t_weights[3],
 		texture_ids[3], index_normal[3], h[3], mat);
@@ -633,6 +635,7 @@ void fragment() {
 			texture_ids[0], index_normal[0], h[0], mat);
 	}
 
+//INSERT: BIOME_GROUND_SKIP_END
 	// normalize accumulated values back to 0.0 - 1.0 range.
 	float weight_inv = 1.0 / max(mat.total_weight, 1e-8);
 	mat.albedo_height *= weight_inv;
@@ -665,6 +668,7 @@ void fragment() {
 //INSERT: OUTPUT_SPECULAR_NONE
 //INSERT: OUTPUT_NORMAL_MAP
 //INSERT: OUTPUT_AMBIENT_OCCLUSION
+//INSERT: BIOME_GROUND_FRAGMENT
 
 }
 

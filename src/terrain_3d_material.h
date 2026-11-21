@@ -70,6 +70,8 @@ private:
 	bool _auto_shader_enabled = false;
 	bool _macro_variation_enabled = false;
 	bool _projection_enabled = false;
+	bool _biome_ground_enabled = false;
+	String _biome_ground_shader_path = "res://addons/terrain_3d/shaders/biome_ground.gdshaderinc";
 	RegionMaximum _max_regions = MAX_REGIONS_1024;
 
 	// PBR Outputs
@@ -112,6 +114,7 @@ private:
 	// Functions
 	void _preload_shaders();
 	void _parse_shader(const String &p_shader, const String &p_name);
+	void _load_biome_ground();
 	String _apply_inserts(const String &p_shader, const Array &p_excludes = Array()) const;
 	String _generate_shader_code() const;
 	String _generate_buffer_shader_code() const;
@@ -154,6 +157,10 @@ public:
 	bool get_macro_variation_enabled() const { return _macro_variation_enabled; }
 	void set_projection_enabled(const bool p_enabled);
 	bool get_projection_enabled() const { return _projection_enabled; }
+	void set_biome_ground_enabled(const bool p_enabled);
+	bool get_biome_ground_enabled() const { return _biome_ground_enabled; }
+	void set_biome_ground_shader_path(const String &p_path);
+	String get_biome_ground_shader_path() const { return _biome_ground_shader_path; }
 	void set_max_regions(const RegionMaximum p_max);
 	RegionMaximum get_max_regions() const { return _max_regions; }
 

@@ -2,6 +2,7 @@
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/fast_noise_lite.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/gradient.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/noise_texture2d.hpp>
@@ -232,6 +233,12 @@ String Terrain3DMaterial::_generate_shader_code() const {
 	}
 	if (!_projection_enabled) {
 		excludes.push_back("PROJECTION");
+	}
+	if (!_biome_ground_enabled) {
+		excludes.push_back("BIOME_GROUND_UNIFORMS");
+		excludes.push_back("BIOME_GROUND_SKIP_BEGIN");
+		excludes.push_back("BIOME_GROUND_SKIP_END");
+		excludes.push_back("BIOME_GROUND_FRAGMENT");
 	}
 	if (_terrain->get_tessellation_level() == 0) {
 		excludes.push_back("DISPLACEMENT_UNIFORMS");
@@ -834,6 +841,9 @@ void Terrain3DMaterial::initialize(Terrain3D *p_terrain) {
 	}
 	LOG(INFO, "Initializing material");
 	_preload_shaders();
+	if (_biome_ground_enabled) {
+		_load_biome_ground();
+	}
 	if (!_material.is_valid()) {
 		_material = RS->material_create();
 	}
@@ -939,6 +949,35 @@ void Terrain3DMaterial::set_projection_enabled(const bool p_enabled) {
 	SET_IF_DIFF(_projection_enabled, p_enabled);
 	LOG(INFO, "Enable projection: ", _projection_enabled);
 	_update_shader();
+}
+
+// Biome ground mode: the game's biome ground shader (a generated, data-driven shader: ground packs carry only textures and
+// parameters) replaces the stock texture lookups. It is too large for a compiled string literal and changes with the biome lab,
+// so it ships as a file in the addon and is read when the mode is enabled. A missing file leaves the stock shader.
+void Terrain3DMaterial::_load_biome_ground() {
+	if (_biome_ground_shader_path.is_empty() || !FileAccess::file_exists(_biome_ground_shader_path)) {
+		LOG(ERROR, "Biome ground shader not found: ", _biome_ground_shader_path);
+		return;
+	}
+	_parse_shader(FileAccess::get_file_as_string(_biome_ground_shader_path), "biome_ground");
+	LOG(INFO, "Loaded biome ground shader: ", _biome_ground_shader_path);
+}
+
+void Terrain3DMaterial::set_biome_ground_enabled(const bool p_enabled) {
+	SET_IF_DIFF(_biome_ground_enabled, p_enabled);
+	LOG(INFO, "Enable biome ground: ", _biome_ground_enabled);
+	if (_biome_ground_enabled) {
+		_load_biome_ground();
+	}
+	_update_shader();
+}
+
+void Terrain3DMaterial::set_biome_ground_shader_path(const String &p_path) {
+	SET_IF_DIFF(_biome_ground_shader_path, p_path);
+	if (_biome_ground_enabled) {
+		_load_biome_ground();
+		_update_shader();
+	}
 }
 
 void Terrain3DMaterial::set_max_regions(const RegionMaximum p_max) {
@@ -1441,6 +1480,10 @@ void Terrain3DMaterial::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_macro_variation_enabled"), &Terrain3DMaterial::get_macro_variation_enabled);
 	ClassDB::bind_method(D_METHOD("set_projection_enabled", "enabled"), &Terrain3DMaterial::set_projection_enabled);
 	ClassDB::bind_method(D_METHOD("get_projection_enabled"), &Terrain3DMaterial::get_projection_enabled);
+	ClassDB::bind_method(D_METHOD("set_biome_ground_enabled", "enabled"), &Terrain3DMaterial::set_biome_ground_enabled);
+	ClassDB::bind_method(D_METHOD("get_biome_ground_enabled"), &Terrain3DMaterial::get_biome_ground_enabled);
+	ClassDB::bind_method(D_METHOD("set_biome_ground_shader_path", "path"), &Terrain3DMaterial::set_biome_ground_shader_path);
+	ClassDB::bind_method(D_METHOD("get_biome_ground_shader_path"), &Terrain3DMaterial::get_biome_ground_shader_path);
 	ClassDB::bind_method(D_METHOD("set_max_regions", "count"), &Terrain3DMaterial::set_max_regions);
 	ClassDB::bind_method(D_METHOD("get_max_regions"), &Terrain3DMaterial::get_max_regions);
 
@@ -1534,6 +1577,8 @@ void Terrain3DMaterial::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "dual_scaling_enabled"), "set_dual_scaling_enabled", "get_dual_scaling_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "macro_variation_enabled"), "set_macro_variation_enabled", "get_macro_variation_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "projection_enabled"), "set_projection_enabled", "get_projection_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "biome_ground_enabled"), "set_biome_ground_enabled", "get_biome_ground_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "biome_ground_shader_path", PROPERTY_HINT_FILE, "*.gdshaderinc"), "set_biome_ground_shader_path", "get_biome_ground_shader_path");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "max_regions", PROPERTY_HINT_ENUM, "64:64,128:128,256:256,512:512,1024:1024"), "set_max_regions", "get_max_regions");
 
 	ADD_GROUP("PBR Output", "output_");
